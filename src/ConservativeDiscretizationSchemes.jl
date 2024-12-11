@@ -1,9 +1,5 @@
 module ConservativeDiscretizationSchemes
 
-using StaticArrays
-using KernelAbstractions
-using MappedArrays
-
 # interface
 include("DiscretizationScheme.jl")
 using .DiscretizationSchemes
@@ -27,6 +23,8 @@ export MontoneExplicitGradientScheme6thOrder
 
 # conservative metrics (which use discretization schemes to compute derivatives and interpolate to edges)
 include("conservative_metrics.jl")
-export conservative_metric!, symmetric_conservative_metric!
+export forward_metrics!
+export conservative_metric!, conservative_metrics!
+export symmetric_conservative_metric!, symmetric_conservative_metrics!
 
 end
