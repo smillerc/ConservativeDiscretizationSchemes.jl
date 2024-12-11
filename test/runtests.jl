@@ -2,5 +2,5 @@ using ConservativeDiscretizationSchemes
 using Test
 
 @testset "ConservativeDiscretizationSchemes.jl" begin
-    # Write your tests here.
+  include("unit/test_meg.jl")
 end
