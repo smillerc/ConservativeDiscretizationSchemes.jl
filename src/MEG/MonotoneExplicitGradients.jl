@@ -1,6 +1,11 @@
 module MontoneExplicitGradientSchemes
 
+using StaticArrays
+using KernelAbstractions
+using MappedArrays
 using CartesianDomains
+using MappedArrays
+
 using ..DiscretizationSchemes: DiscretizationScheme
 
 export MontoneExplicitGradientScheme6thOrder
@@ -12,7 +17,9 @@ export reconstruct_interface,
 
 export cell_center_derivatives!
 
-struct MontoneExplicitGradientScheme6thOrder <: DiscretizationScheme
+struct MontoneExplicitGradientScheme6thOrder{C,B} <: DiscretizationScheme
+  cache::C
+  backend::B
   # edge_fdms::E
   # use_alpha_damping::Bool
   # nhalo::Int
@@ -20,6 +27,29 @@ struct MontoneExplicitGradientScheme6thOrder <: DiscretizationScheme
   #   @assert order == 4 || order == 6 "MEG schemes are only implemented for 4th or 6th order"
   #   new{P}(order)
   # end
+end
+
+function MontoneExplicitGradientScheme6thOrder(;
+  use_cache=true, celldims=nothing, backend=CPU(), T=Float64
+)
+  if use_cache && isnothing(celldims)
+    error(
+      "Whe use_cache=true, celldims must be an NTuple providing the dimensions of the cell-based domain",
+    )
+  end
+
+  if use_cache
+    cache = (;
+      ∂²ϕ=KernelAbstractions.zeros(backend, T, celldims),
+      ∂ϕ=KernelAbstractions.zeros(backend, T, celldims),
+      outer_deriv_1=KernelAbstractions.zeros(backend, T, celldims),
+      outer_deriv_2=KernelAbstractions.zeros(backend, T, celldims),
+    )
+  else
+    cache = nothing
+  end
+
+  return MontoneExplicitGradientScheme6thOrder(cache, backend)
 end
 
 include("cell_center_derivs.jl")
