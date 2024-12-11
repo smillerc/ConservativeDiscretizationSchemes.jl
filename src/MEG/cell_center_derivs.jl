@@ -1,10 +1,22 @@
 
-# function cell_center_derivatives!(
-#   scheme::MontoneExplicitGradientScheme6thOrder, ϕ_ξ, ϕ, axis, domain; nhalo=3
-# ) end
+function cell_center_derivatives!(
+  scheme::MontoneExplicitGradientScheme6thOrder, ϕ_ξ, ϕ, axis, domain; nhalo=3
+)
+  cell_center_derivatives!(
+    scheme,
+    ϕ_ξ,
+    scheme.cache.∂²ϕ,
+    scheme.cache.∂ϕ,
+    ϕ,
+    axis,
+    domain;
+    compute_gradients=true,
+    nhalo=nhalo,
+  )
+end
 
 function cell_center_derivatives!(
-  scheme::MontoneExplicitGradientScheme6thOrder,
+  ::MontoneExplicitGradientScheme6thOrder,
   ϕ_ξ,
   ∂²ϕ,
   ∂ϕ,
@@ -13,6 +25,7 @@ function cell_center_derivatives!(
   domain;
   compute_gradients=false,
   nhalo=3,
+  ϵ=50eps(eltype(ϕ)),
 )
   if compute_gradients
     first_deriv!(∂ϕ, ϕ, axis, domain, nhalo)
@@ -37,7 +50,9 @@ function cell_center_derivatives!(
     ϕᵢ₊½ = (ϕᴸᵢ₊½(ϕ[i], ∂ϕ[i], ∂²ϕ[i]) + ϕᴿᵢ₊½(ϕ[ᵢ₊₁], ∂ϕ[ᵢ₊₁], ∂²ϕ[ᵢ₊₁])) / 2
     ϕᵢ₋½ = (ϕᴸᵢ₊½(ϕ[ᵢ₋₁], ∂ϕ[ᵢ₋₁], ∂²ϕ[ᵢ₋₁]) + ϕᴿᵢ₋½(ϕ[i], ∂ϕ[i], ∂²ϕ[i])) / 2
 
-    ϕ_ξ[i] = ϕᵢ₊½ - ϕᵢ₋½
+    _ϕ_ξ = ϕᵢ₊½ - ϕᵢ₋½
+    _ϕ_ξ = _ϕ_ξ * (abs(_ϕ_ξ) >= ϵ)
+    ϕ_ξ[i] = _ϕ_ξ
   end
 
   if !inner_domain_only
@@ -53,7 +68,9 @@ function cell_center_derivatives!(
       ϕᵢ₊½ = (ϕᴸᵢ₊½(ϕ[i], ∂ϕ[i], ∂²ϕ[i]) + ϕᴿᵢ₊½(ϕ[ᵢ₊₁], ∂ϕ[ᵢ₊₁], ∂²ϕ[ᵢ₊₁])) / 2
       ϕᵢ₋½ = ϕᴿᵢ₋½(ϕ[i], ∂ϕ[i], ∂²ϕ[i])
 
-      ϕ_ξ[i] = ϕᵢ₊½ - ϕᵢ₋½
+      _ϕ_ξ = ϕᵢ₊½ - ϕᵢ₋½
+      _ϕ_ξ = _ϕ_ξ * (abs(_ϕ_ξ) >= ϵ)
+      ϕ_ξ[i] = _ϕ_ξ
     end
 
     # select last index along given boundary axis
@@ -66,7 +83,9 @@ function cell_center_derivatives!(
       ϕᵢ₊½ = ϕᴸᵢ₊½(ϕ[i], ∂ϕ[i], ∂²ϕ[i])
       ϕᵢ₋½ = (ϕᴸᵢ₊½(ϕ[ᵢ₋₁], ∂ϕ[ᵢ₋₁], ∂²ϕ[ᵢ₋₁]) + ϕᴿᵢ₋½(ϕ[i], ∂ϕ[i], ∂²ϕ[i])) / 2
 
-      ϕ_ξ[i] = ϕᵢ₊½ - ϕᵢ₋½
+      _ϕ_ξ = ϕᵢ₊½ - ϕᵢ₋½
+      _ϕ_ξ = _ϕ_ξ * (abs(_ϕ_ξ) >= ϵ)
+      ϕ_ξ[i] = _ϕ_ξ
     end
   end
 
