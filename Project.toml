@@ -8,16 +8,20 @@ AcceleratedKernels = "6a4ca0a5-0e36-4168-a932-d9be78d558f1"
 CartesianDomains = "31d3d393-e656-4614-8ab7-f376885a6db2"
 FiniteDifferences = "26cc04aa-876d-5657-8c51-4c34ba976000"
 ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
+KernelAbstractions = "63c18a36-062a-441e-b654-da1e3ab1ce7c"
 MappedArrays = "dbb5928d-eab1-5f90-85c2-b9b0edb7c900"
 StaticArrays = "90137ffa-7385-5640-81b9-e52037218182"
+UnPack = "3a884ed6-31ef-47d7-9d2a-63182c4928ed"
 
 [compat]
 AcceleratedKernels = "0.2.1"
 CartesianDomains = "0.1.2"
 FiniteDifferences = "0.12.32"
 ForwardDiff = "0.10.38"
+KernelAbstractions = "0.9.31"
 MappedArrays = "0.4.2"
 StaticArrays = "1.9.8"
+UnPack = "1.0.2"
 julia = "1.6.7"
 
 [extras]
