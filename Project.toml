@@ -3,7 +3,21 @@ uuid = "a6071ea9-0e91-4f0c-9090-210238017fd7"
 authors = ["Miller", "Samuel <smil@lle.rochester.edu> and contributors"]
 version = "1.0.0-DEV"
 
+[deps]
+AcceleratedKernels = "6a4ca0a5-0e36-4168-a932-d9be78d558f1"
+CartesianDomains = "31d3d393-e656-4614-8ab7-f376885a6db2"
+FiniteDifferences = "26cc04aa-876d-5657-8c51-4c34ba976000"
+ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
+MappedArrays = "dbb5928d-eab1-5f90-85c2-b9b0edb7c900"
+StaticArrays = "90137ffa-7385-5640-81b9-e52037218182"
+
 [compat]
+AcceleratedKernels = "0.2.1"
+CartesianDomains = "0.1.2"
+FiniteDifferences = "0.12.32"
+ForwardDiff = "0.10.38"
+MappedArrays = "0.4.2"
+StaticArrays = "1.9.8"
 julia = "1.6.7"
 
 [extras]
