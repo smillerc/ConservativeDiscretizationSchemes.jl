@@ -27,8 +27,9 @@ begin
   domain = CartesianIndices(A)
 
   @test_nowarn begin
-    meg6 = MontoneExplicitGradientScheme6thOrder()
+    MontoneExplicitGradientScheme6thOrder(; use_cache=false)
   end
+  meg6 = MontoneExplicitGradientScheme6thOrder(; use_cache=false)
 
   cell_center_derivatives!(meg6, ϕ_ξ, ∂²ϕ, ∂ϕ, A, axis, domain; compute_gradients=true)
 
@@ -58,7 +59,7 @@ begin
   @test maximum(abs.(deriv .- ϕ_ξ)) < 5e-3
   @test maximum(abs.(deriv .- ∂ϕ)) < 5e-3
 
-  ξ̂x = zeros(size(A))
+  # ξ̂x = zeros(size(A))
   # conservative_metric!(meg6, ξ̂x, y_η, y_ζ, z, deriv_axes, domain)
 end
 
@@ -103,11 +104,25 @@ end
     ζ̂z=zeros(size(x)...),
   )
 
+  inverse_edge_metrics = (;
+    j₊½=(
+      ξ̂x=zeros(size(x)...),
+      η̂x=zeros(size(x)...),
+      ζ̂x=zeros(size(x)...),
+      ξ̂y=zeros(size(x)...),
+      η̂y=zeros(size(x)...),
+      ζ̂y=zeros(size(x)...),
+      ξ̂z=zeros(size(x)...),
+      η̂z=zeros(size(x)...),
+      ζ̂z=zeros(size(x)...),
+    )
+  )
+
   ξ, η, ζ = (1, 2, 3)
   domain = CartesianIndices(∂ϕ)
 
   @test_throws ErrorException begin
-    MontoneExplicitGradientScheme6thOrder(; use_cache=true)
+    MontoneExplicitGradientScheme6thOrder(; use_cache=true) # errors b/c no celldims are provided
   end
 
   meg6 = MontoneExplicitGradientScheme6thOrder(; use_cache=true, celldims=size(x))
@@ -135,4 +150,7 @@ end
   @test all(isapprox.(inverse_metrics.ξ̂z, 0.0))
   @test all(isapprox.(inverse_metrics.η̂z, 0.0))
   @test all(isapprox.(inverse_metrics.ζ̂z, 1.0))
+
+  interpolate_to_edge!(meg6, inverse_edge_metrics.j₊½.η̂y, inverse_metrics.η̂y, 2)
+  @test all(isapprox.(inverse_edge_metrics.j₊½.η̂y, 1.0))
 end

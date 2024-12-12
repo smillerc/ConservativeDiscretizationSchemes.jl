@@ -15,26 +15,29 @@ export reconstruct_interface,
   interface_derivative_nodamping,
   cell_center_derivative
 
-export cell_center_derivatives!
+export cell_center_derivatives!, interpolate_to_edge!
 
 struct MontoneExplicitGradientScheme6thOrder{C,B} <: DiscretizationScheme
   cache::C
   backend::B
   # edge_fdms::E
   # use_alpha_damping::Bool
-  # nhalo::Int
+  nhalo::Int
   # function MEG(order)
   #   @assert order == 4 || order == 6 "MEG schemes are only implemented for 4th or 6th order"
   #   new{P}(order)
   # end
 end
 
+# The MEG6 scheme requires a halo of 5 cells in all dimensions
+
 function MontoneExplicitGradientScheme6thOrder(;
   use_cache=true, celldims=nothing, backend=CPU(), T=Float64
 )
+  nhalo = 5
   if use_cache && isnothing(celldims)
     error(
-      "Whe use_cache=true, celldims must be an NTuple providing the dimensions of the cell-based domain",
+      "When use_cache=true (default), celldims must be an NTuple providing the dimensions of the cell-based domain",
     )
   end
 
@@ -49,10 +52,11 @@ function MontoneExplicitGradientScheme6thOrder(;
     cache = nothing
   end
 
-  return MontoneExplicitGradientScheme6thOrder(cache, backend)
+  return MontoneExplicitGradientScheme6thOrder(cache, backend, nhalo)
 end
 
 include("cell_center_derivs.jl")
+include("interp_to_edges.jl")
 
 reconstruct_interface(::MontoneExplicitGradientScheme6thOrder, ϕ...) = meg6_ϕᴸᴿᵢ₊½(ϕ...)
 
@@ -68,45 +72,6 @@ end
 
 function cell_center_derivative(::MontoneExplicitGradientScheme6thOrder, ϕ...)
   inner_central_deriv_6th_order(ϕ...)
-end
-
-# function MontoneExplicitGradient(order)
-#   @assert order == 4 || order == 6 "MEG schemes are only implemented for 4th or 6th order"
-
-#   edge_fdms = (
-#     first_deriv=(;
-#       lo=get_edge_fdms(nhalo, order, true, 1), hi=get_edge_fdms(nhalo, order, false, 1)
-#     ),
-#     second_deriv=(;
-#       lo=get_edge_fdms(nhalo, order, true, 2), hi=get_edge_fdms(nhalo, order, false, 2)
-#     ),
-#   )
-
-#   scheme = MEG(order, edge_fdms)
-
-#   return scheme
-# end
-
-function get_edge_fdms(nhalo, order, forward=true, deriv=1)
-  fdms = Vector{FiniteDifferences.UnadaptedFiniteDifferenceMethod{order,deriv}}(
-    undef, nhalo
-  )
-
-  # the FD stencil needs to shrink appropriately 
-  # due to the boundary. This shifts 
-  edge_offsets = collect(1:nhalo)
-  stencil_offsets = -(reverse(edge_offsets) .- 1)
-  for i in edge_offsets
-    # the offset for the FD stencil, e.g. -2 to +4
-    offset = stencil_offsets[i]
-    grid = collect(offset:(offset + order - 1))
-    if !forward
-      grid = -reverse(grid)
-    end
-    fdms[i] = FiniteDifferenceMethod(grid, deriv)
-  end
-
-  return (; edge_offsets, fdms)
 end
 
 # 2nd order gradient
@@ -244,22 +209,6 @@ function meg6_ϕᴸᴿᵢ₊½(ϕᵢ₋₄, ϕᵢ₋₃, ϕᵢ₋₂, ϕᵢ₋�
   )
 
   return (ϕᴸᵢ₊½, ϕᴿᵢ₊½)
-end
-
-function ϕᵢ₊½_loedge(ϕ₁, ϕ₂, ϕ₃, ϕ₄, ϕ₅)
-  ∂ϕ₁
-  ∂ϕ₂
-  ∂ϕ₃
-  ∂ϕ₄
-  ∂ϕ₅
-
-  ϕᵢ₊½_1
-  ϕᵢ₊½_2
-  ϕᵢ₊½_3
-  ϕᵢ₊½_4
-  ϕᵢ₊½_5
-
-  return (ϕᵢ₊½_1, ϕᵢ₊½_2, ϕᵢ₊½_3, ϕᵢ₊½_4, ϕᵢ₊½_5)
 end
 
 """
