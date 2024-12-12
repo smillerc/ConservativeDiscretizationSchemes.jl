@@ -5,15 +5,16 @@ include("DiscretizationScheme.jl")
 using .DiscretizationSchemes
 
 export DiscretizationScheme
-export interpolate_to_edge!
-export reconstruct_interface
-export interface_derivative, cell_center_derivative
-export cell_center_derivatives!
+# export interpolate_to_edge, interpolate_to_edge!
+# export reconstruct_interface
+# export interface_derivative, cell_center_derivative
+
 # implementations
 
 include("MEG/MonotoneExplicitGradients.jl")
 using .MontoneExplicitGradientSchemes
 export MontoneExplicitGradientScheme6thOrder
+export cell_center_derivatives!, interpolate_to_edge!
 
 # include("WCNS/WCNSSchemes.jl")
 # export WCNSScheme
