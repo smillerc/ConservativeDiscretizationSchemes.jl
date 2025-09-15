@@ -3,18 +3,23 @@ module ConservativeDiscretizationSchemes
 # interface
 include("DiscretizationScheme.jl")
 using .DiscretizationSchemes
-
 export DiscretizationScheme
+export cell_center_derivative
 # export interpolate_to_edge, interpolate_to_edge!
 # export reconstruct_interface
-# export interface_derivative, cell_center_derivative
+
+# export interface_derivative, 
+# export cell_center_derivatives!, interpolate_to_edge!
 
 # implementations
 
 include("MEG/MonotoneExplicitGradients.jl")
 using .MontoneExplicitGradientSchemes
-export MontoneExplicitGradientScheme6thOrder
-export cell_center_derivatives!, interpolate_to_edge!
+# export MontoneExplicitGradientScheme6thOrder
+
+include("FD/CentralSchemes.jl")
+using .CentralSchemes
+export CentralScheme
 
 # include("WCNS/WCNSSchemes.jl")
 # export WCNSScheme

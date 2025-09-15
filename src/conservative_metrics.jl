@@ -2,6 +2,63 @@
 using MappedArrays
 using UnPack
 
+"""
+    forward_metrics!(scheme::DiscretizationScheme, metrics, x::AbstractArray{T,1}) where {T}
+
+Compute the forward metrics ∂x/∂ξ, or `x_ξ` based on the centroid coordinates `x`.
+"""
+function forward_metrics!(
+  scheme::DiscretizationScheme, metrics, x::AbstractArray{T,1}
+) where {T}
+  # axes
+  ξ = 1
+  domain = CartesianIndices(x)
+
+  @views begin
+    @unpack x_ξ = metrics
+  end
+
+  cell_center_derivatives!(scheme, x_ξ, x, ξ, domain)
+
+  return nothing
+end
+
+"""
+    forward_metrics!(scheme::DiscretizationScheme, metrics, x::AbstractArray{T,2}, y::AbstractArray{T,2}) where {T}
+
+Compute the forward metrics ∂xᵢ/∂ξᵢ, i.e., `x_ξ, x_η, y_ξ, y_η`, based on the centroid coordinates `x` and `y`.
+"""
+function forward_metrics!(
+  scheme::DiscretizationScheme, metrics, x::AbstractArray{T,2}, y::AbstractArray{T,2}
+) where {T}
+
+  # axes
+  ξ, η = (1, 2)
+
+  if size(x) != size(y)
+    error("Size mismatch for the given x, y coordinate arrays, they must all be the same")
+  end
+
+  domain = CartesianIndices(x)
+
+  @views begin
+    @unpack x_ξ, x_η, y_ξ, y_η = metrics
+  end
+
+  cell_center_derivatives!(scheme, x_ξ, x, ξ, domain)
+  cell_center_derivatives!(scheme, x_η, x, η, domain)
+  cell_center_derivatives!(scheme, y_ξ, y, ξ, domain)
+  cell_center_derivatives!(scheme, y_η, y, η, domain)
+
+  return nothing
+end
+
+"""
+    forward_metrics!(scheme::DiscretizationScheme, metrics, x::AbstractArray{T,3}, y::AbstractArray{T,3}, z::AbstractArray{T,3}) where {T}
+
+Compute the forward metrics ∂xᵢ/∂ξᵢ, i.e., `x_ξ, x_η, x_ζ, y_ξ, y_η, y_ζ, z_ξ, z_η, z_ζ`, based on the centroid coordinates `x` and `y`, and `z`.
+
+"""
 function forward_metrics!(
   scheme::DiscretizationScheme,
   metrics,
@@ -22,7 +79,7 @@ function forward_metrics!(
   domain = CartesianIndices(x)
 
   @views begin
-    @unpack y_ξ, y_η, y_ζ, x_ξ, x_η, x_ζ, z_ξ, z_η, z_ζ = metrics
+    @unpack x_ξ, x_η, x_ζ, y_ξ, y_η, y_ζ, z_ξ, z_η, z_ζ = metrics
   end
 
   cell_center_derivatives!(scheme, x_ξ, x, ξ, domain)
@@ -50,8 +107,15 @@ be applied to any other metric, e.g., ξ̂, η̂, ζ̂ for (x,y,z). The formula 
 are precomputed elsewhere by the discretization scheme `scheme`.
 """
 function conservative_metric!(
-  scheme::DiscretizationScheme, ξ̂x, y_η, y_ζ, z, deriv_axes, domain; ϵ=50eps(eltype(z))
-)
+  scheme::DiscretizationScheme,
+  ξ̂x::AbstractArray{T,3},
+  y_η::AbstractArray{T,3},
+  y_ζ::AbstractArray{T,3},
+  z::AbstractArray{T,3},
+  deriv_axes,
+  domain;
+  ϵ=50eps(T),
+) where {T}
 
   #
   if isnothing(scheme.cache)
@@ -96,6 +160,11 @@ function conservative_metric!(
   @. ξ̂x = ξ̂x * (abs(ξ̂x) >= ϵ)
 end
 
+"""
+    conservative_metrics!(scheme::DiscretizationScheme, x::AbstractArray{T,3}, y::AbstractArray{T,3}, z::AbstractArray{T,3}, forward_metrics, inverse_metrics) where {T}
+
+Compute all the inverse metrics ∂ξ̂ᵢ/∂xᵢ using the conservative scheme from Thomas P, Lombard C. AIAA J 1979;17(10):1030–7 (https://doi.org/10.2514/3.61273) 
+"""
 function conservative_metrics!(
   scheme::DiscretizationScheme,
   x::AbstractArray{T,3},
@@ -148,6 +217,57 @@ function conservative_metrics!(
   # ζ̂z = (x_ξ y)_η − (x_η y)_ξ
   conservative_metric!(scheme, ζ̂z, x_ξ, x_η, y, (η, ξ), domain)
 
+  return nothing
+end
+
+function conservative_metrics!(
+  scheme::DiscretizationScheme,
+  x::AbstractArray{T,2},
+  y::AbstractArray{T,2},
+  forward_metrics,
+  inverse_metrics,
+) where {T}
+  if size(x) != size(y)
+    error("Size mismatch for the given x, y coordinate arrays, they must all be the same")
+  end
+
+  domain = CartesianIndices(x)
+
+  @views begin
+    @unpack ξ̂x, η̂x, ξ̂y, η̂y = inverse_metrics
+    @unpack x_ξ, x_η, y_ξ, y_η, J = forward_metrics
+  end
+
+  @kernel inbounds = true function cons_metrics_2d_kernel!(
+    xξ, xη, yξ, yη, ξx, ξy, ηx, ηy, jacobian
+  )
+    idx = @index(Global, Cartesian)
+    _jacobian_matrix = @SMatrix [
+      xξ[idx] xη[idx]
+      yξ[idx] yη[idx]
+    ]
+
+    jacobian[idx] = det(_jacobian_matrix)
+
+    _inv_jacobian = inv(_jacobian_matrix)
+    ξx[idx] = _inv_jacobian[1, 1]
+    ξy[idx] = _inv_jacobian[1, 2]
+    ηx[idx] = _inv_jacobian[2, 1]
+    ηy[idx] = _inv_jacobian[2, 2]
+  end
+
+  cons_metrics_2d_kernel!(scheme.backend)(
+    x_ξ, x_η, y_ξ, y_η, ξ_x, ξ_y, η_x, η_y, J; ndrange=size(domain)
+  )
+
+  return nothing
+end
+
+function conservative_metrics!(
+  ::DiscretizationScheme, x::AbstractArray{T,1}, forward_metrics, inverse_metrics
+) where {T}
+  @. inverse_metrics.ξx = inv(forward_metrics.x_ξ)
+  @. jacobian = abs(forward_metrics.x_ξ)
   return nothing
 end
 
@@ -219,6 +339,11 @@ function symmetric_conservative_metric!(
   @. ξ̂x = ξ̂x * (abs(ξ̂x) >= ϵ)
 end
 
+"""
+    symmetric_conservative_metrics!(scheme::DiscretizationScheme, x::AbstractArray{T,3}, y::AbstractArray{T,3}, z::AbstractArray{T,3}, forward_metrics, inverse_metrics) where {T}
+
+Compute all the inverse metrics ∂ξ̂ᵢ/∂xᵢ using the symmetric conservative scheme from Nonomura et al. / Computers & Fluids 107 (2015) 242–255 [http://dx.doi.org/10.1016/j.compfluid.2014.09.025]
+"""
 function symmetric_conservative_metrics!(
   scheme::DiscretizationScheme,
   x::AbstractArray{T,3},

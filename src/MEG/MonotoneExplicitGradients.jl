@@ -6,6 +6,7 @@ using MappedArrays
 using CartesianDomains
 using MappedArrays
 
+using ..DiscretizationSchemes
 using ..DiscretizationSchemes: DiscretizationScheme
 
 export MontoneExplicitGradientScheme6thOrder
@@ -20,13 +21,7 @@ export cell_center_derivatives!, interpolate_to_edge!
 struct MontoneExplicitGradientScheme6thOrder{C,B} <: DiscretizationScheme
   cache::C
   backend::B
-  # edge_fdms::E
-  # use_alpha_damping::Bool
   nhalo::Int
-  # function MEG(order)
-  #   @assert order == 4 || order == 6 "MEG schemes are only implemented for 4th or 6th order"
-  #   new{P}(order)
-  # end
 end
 
 # The MEG6 scheme requires a halo of 5 cells in all dimensions
@@ -70,8 +65,25 @@ function interface_derivative_nodamping(::MontoneExplicitGradientScheme6thOrder,
   inner_interface_deriv_6th_order(ϕ...)
 end
 
-function cell_center_derivative(::MontoneExplicitGradientScheme6thOrder, ϕ...)
-  inner_central_deriv_6th_order(ϕ...)
+"""
+    cell_center_derivative(::MontoneExplicitGradientScheme6thOrder, ϕᵢ₋₅, ϕᵢ₋₄, ϕᵢ₋₃, ϕᵢ₋₂, ϕᵢ₋₁, ϕᵢ₊₁, ϕᵢ₊₂, ϕᵢ₊₃, ϕᵢ₊₄, ϕᵢ₊₅)
+
+TBW
+"""
+function DiscretizationSchemes.cell_center_derivative(
+  ::MontoneExplicitGradientScheme6thOrder,
+  ϕᵢ₋₅,
+  ϕᵢ₋₄,
+  ϕᵢ₋₃,
+  ϕᵢ₋₂,
+  ϕᵢ₋₁,
+  ϕᵢ₊₁,
+  ϕᵢ₊₂,
+  ϕᵢ₊₃,
+  ϕᵢ₊₄,
+  ϕᵢ₊₅,
+)
+  inner_central_deriv_6th_order(ϕᵢ₋₅, ϕᵢ₋₄, ϕᵢ₋₃, ϕᵢ₋₂, ϕᵢ₋₁, ϕᵢ₊₁, ϕᵢ₊₂, ϕᵢ₊₃, ϕᵢ₊₄, ϕᵢ₊₅)
 end
 
 # 2nd order gradient
